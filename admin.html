@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Scoreboard Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;900&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0e0e12;
+    --surface: #18181f;
+    --surface2: #22222d;
+    --border: #2e2e3d;
+    --accent: #f0c040;
+    --accent-dim: rgba(240,192,64,0.12);
+    --text: #f0f0f5;
+    --muted: #7a7a9a;
+    --red: #e63946;
+    --green: #2dc653;
+    --blue: #4a9eff;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Barlow', sans-serif;
+    min-height: 100vh;
+  }
+
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+
+  .header-left {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .logo {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 900;
+    font-size: 22px;
+    letter-spacing: 1px;
+    color: var(--accent);
+  }
+
+  .logo span { color: var(--text); }
+
+  .live-indicator {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .live-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--green);
+    animation: pulse 1.2s ease-in-out infinite;
+  }
+
+  .live-dot.dead { background: var(--muted); animation: none; }
+
+  .overlay-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--accent-dim);
+    border: 1px solid rgba(240,192,64,0.3);
+    color: var(--accent);
+    text-decoration: none;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 8px 16px;
+    border-radius: 6px;
+    letter-spacing: 0.5px;
+    transition: background 0.2s;
+  }
+
+  .overlay-link:hover { background: rgba(240,192,64,0.2); }
+
+  main {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 28px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  /* Preview */
+  .preview-card {
+    background: #111118;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 28px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .preview-label {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    color: var(--muted);
+    text-transform: uppercase;
+    align-self: flex-start;
+  }
+
+  .preview-overlay {
+    transform: scale(0.85);
+    transform-origin: center;
+  }
+
+  /* Mini scoreboard preview */
+  .mini-scoreboard {
+    display: flex;
+    align-items: stretch;
+    height: 58px;
+    border-radius: 6px;
+    overflow: hidden;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.5);
+    min-width: 420px;
+  }
+
+  .mini-team {
+    display: flex;
+    align-items: center;
+    padding: 0 16px;
+    min-width: 140px;
+    gap: 10px;
+  }
+
+  .mini-team.home { justify-content: flex-end; flex-direction: row-reverse; }
+
+  .mini-badge {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.18);
+    border: 1.5px solid rgba(255,255,255,0.25);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 9px;
+    font-weight: 900;
+    color: rgba(255,255,255,0.85);
+    flex-shrink: 0;
+  }
+
+  .mini-name {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 22px;
+    font-weight: 900;
+    color: #fff;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  .mini-score-block {
+    background: #0a0a0a;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-width: 100px;
+    position: relative;
+  }
+
+  .mini-status {
+    position: absolute;
+    top: 4px;
+    font-size: 7px;
+    font-weight: 900;
+    letter-spacing: 1.5px;
+    padding: 1px 5px;
+    border-radius: 3px;
+    text-transform: uppercase;
+  }
+
+  .mini-score {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 30px;
+    font-weight: 900;
+    color: #fff;
+    line-height: 1;
+    margin-top: 10px;
+  }
+
+  .mini-time {
+    font-size: 9px;
+    font-weight: 600;
+    color: rgba(255,255,255,0.5);
+    letter-spacing: 1px;
+    font-family: 'Barlow', sans-serif;
+  }
+
+  /* Grid layout for controls */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px;
+  }
+
+  .card-title {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+
+  /* Score controls */
+  .score-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .score-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .team-label {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 20px;
+    font-weight: 900;
+    letter-spacing: 1px;
+    flex: 1;
+  }
+
+  .score-val {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 36px;
+    font-weight: 900;
+    min-width: 48px;
+    text-align: center;
+    color: #fff;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    cursor: pointer;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 700;
+    transition: all 0.15s;
+    border-radius: 6px;
+  }
+
+  .btn:active { transform: scale(0.95); }
+
+  .btn-icon {
+    width: 42px;
+    height: 42px;
+    font-size: 22px;
+    background: var(--surface2);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+
+  .btn-icon:hover { background: var(--border); }
+
+  .btn-icon.plus { background: rgba(45,198,83,0.15); border-color: rgba(45,198,83,0.3); color: var(--green); }
+  .btn-icon.plus:hover { background: rgba(45,198,83,0.25); }
+  .btn-icon.minus { background: rgba(230,57,70,0.12); border-color: rgba(230,57,70,0.3); color: var(--red); }
+  .btn-icon.minus:hover { background: rgba(230,57,70,0.2); }
+
+  .btn-block {
+    width: 100%;
+    padding: 11px;
+    font-size: 14px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #111;
+  }
+  .btn-primary:hover { background: #f5d060; }
+
+  .btn-danger { background: rgba(230,57,70,0.15); border: 1px solid rgba(230,57,70,0.3); color: var(--red); }
+  .btn-danger:hover { background: rgba(230,57,70,0.25); }
+
+  .btn-ghost { background: var(--surface2); border: 1px solid var(--border); color: var(--text); }
+  .btn-ghost:hover { background: var(--border); }
+
+  .btn-status {
+    flex: 1;
+    padding: 10px;
+    font-size: 13px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+
+  .btn-status.active-pre { background: rgba(100,100,120,0.3); border-color: #888; color: #ccc; }
+  .btn-status.active-live { background: rgba(230,57,70,0.2); border-color: var(--red); color: var(--red); }
+  .btn-status.active-ht { background: rgba(240,192,64,0.2); border-color: var(--accent); color: var(--accent); }
+  .btn-status.active-ft { background: rgba(100,100,120,0.2); border-color: #666; color: #aaa; }
+
+  .btn-status:hover { opacity: 0.85; }
+
+  .status-row { display: flex; gap: 8px; }
+
+  /* Form fields */
+  .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+  .field:last-child { margin-bottom: 0; }
+
+  label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+
+  input[type="text"],
+  input[type="number"],
+  input[type="color"],
+  select {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    font-family: 'Barlow', sans-serif;
+    font-size: 14px;
+    padding: 9px 12px;
+    width: 100%;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  input:focus, select:focus { border-color: var(--accent); }
+
+  input[type="color"] {
+    padding: 4px 6px;
+    height: 38px;
+    cursor: pointer;
+  }
+
+  .field-row { display: flex; gap: 10px; }
+  .field-row .field { flex: 1; }
+
+  /* Minute control */
+  .minute-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 14px;
+  }
+
+  .minute-row input[type="number"] {
+    width: 80px;
+    text-align: center;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 20px;
+    font-weight: 700;
+  }
+
+  .minute-label { font-size: 12px; color: var(--muted); font-weight: 600; }
+
+  /* Toggle */
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 14px;
+  }
+
+  .toggle-label { font-size: 13px; font-weight: 500; color: var(--text); }
+
+  .toggle {
+    position: relative;
+    width: 46px;
+    height: 26px;
+  }
+
+  .toggle input { opacity: 0; width: 0; height: 0; }
+
+  .toggle-slider {
+    position: absolute;
+    inset: 0;
+    background: var(--border);
+    border-radius: 26px;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+
+  .toggle-slider:before {
+    content: '';
+    position: absolute;
+    height: 20px;
+    width: 20px;
+    left: 3px;
+    bottom: 3px;
+    background: #fff;
+    border-radius: 50%;
+    transition: transform 0.2s;
+  }
+
+  .toggle input:checked + .toggle-slider { background: var(--green); }
+  .toggle input:checked + .toggle-slider:before { transform: translateX(20px); }
+
+  /* Events log */
+  .events-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 180px;
+    overflow-y: auto;
+  }
+
+  .event-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    background: var(--surface2);
+    border-radius: 6px;
+    font-size: 13px;
+    border-left: 3px solid var(--border);
+  }
+
+  .event-item.goal { border-left-color: var(--green); }
+  .event-item.yellow { border-left-color: #f0c040; }
+  .event-item.red { border-left-color: var(--red); }
+
+  .event-min {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 700;
+    color: var(--muted);
+    font-size: 13px;
+    min-width: 30px;
+  }
+
+  .event-icon { font-size: 14px; }
+  .event-desc { flex: 1; color: var(--text); }
+
+  .no-events {
+    color: var(--muted);
+    font-size: 12px;
+    text-align: center;
+    padding: 16px;
+  }
+
+  /* Quick event buttons */
+  .quick-events {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  .btn-event {
+    padding: 8px 14px;
+    font-size: 12px;
+    letter-spacing: 0.5px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: 'Barlow', sans-serif;
+    font-weight: 600;
+    transition: all 0.15s;
+  }
+
+  .btn-event:hover { background: var(--border); }
+  .btn-event:active { transform: scale(0.95); }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  .section-divider {
+    height: 1px;
+    background: var(--border);
+    margin: 16px 0;
+  }
+
+  .save-row {
+    display: flex;
+    gap: 10px;
+    margin-top: 16px;
+  }
+
+  .toast-banner {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    background: var(--green);
+    color: #000;
+    padding: 12px 20px;
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: 13px;
+    letter-spacing: 0.5px;
+    opacity: 0;
+    transform: translateY(10px);
+    transition: all 0.3s;
+    pointer-events: none;
+    z-index: 100;
+  }
+
+  .toast-banner.show { opacity: 1; transform: translateY(0); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+    <div class="logo">⚽ SCORE<span>BOARD</span></div>
+    <div class="live-indicator">
+      <div class="live-dot" id="conn-dot"></div>
+      <span id="conn-label">Connecting...</span>
+    </div>
+  </div>
+  <a class="overlay-link" href="/overlay.html" target="_blank">
+    ↗ Open OBS Overlay
+  </a>
+</header>
+
+<main>
+
+  <!-- PREVIEW -->
+  <div class="preview-card">
+    <div class="preview-label">Live Preview</div>
+    <div class="mini-scoreboard" id="preview-sb">
+      <div class="mini-team home" id="prev-home-block" style="background:#c62828;">
+        <div class="mini-badge" id="prev-home-badge">HOM</div>
+        <div class="mini-name" id="prev-home-name">HOME</div>
+      </div>
+      <div class="mini-score-block">
+        <div class="mini-status" id="prev-status" style="background:#555;color:#aaa;">PRE</div>
+        <div class="mini-score">
+          <span id="prev-home-score">0</span>
+          <span style="color:rgba(255,255,255,0.3);margin:0 4px;">–</span>
+          <span id="prev-away-score">0</span>
+        </div>
+        <div class="mini-time" id="prev-time">– –'</div>
+      </div>
+      <div class="mini-team" id="prev-away-block" style="background:#1a237e;">
+        <div class="mini-name" id="prev-away-name">AWAY</div>
+        <div class="mini-badge" id="prev-away-badge">AWY</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCORE CONTROLS -->
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">⚽ Score</div>
+      <div class="score-controls">
+        <div class="score-row">
+          <div class="team-label" id="ctrl-home-name" style="color:#e63946">HOME</div>
+          <button class="btn btn-icon minus" onclick="adjustScore('home','decrement')">−</button>
+          <div class="score-val" id="ctrl-home-score">0</div>
+          <button class="btn btn-icon plus" onclick="adjustScore('home','increment')">+</button>
+        </div>
+        <div class="section-divider"></div>
+        <div class="score-row">
+          <div class="team-label" id="ctrl-away-name" style="color:#4a9eff">AWAY</div>
+          <button class="btn btn-icon minus" onclick="adjustScore('away','decrement')">−</button>
+          <div class="score-val" id="ctrl-away-score">0</div>
+          <button class="btn btn-icon plus" onclick="adjustScore('away','increment')">+</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🕐 Match Status</div>
+      <div class="status-row">
+        <button class="btn btn-status" id="btn-PRE" onclick="setStatus('PRE')">Pre</button>
+        <button class="btn btn-status" id="btn-LIVE" onclick="setStatus('LIVE')">● Live</button>
+        <button class="btn btn-status" id="btn-HT" onclick="setStatus('HT')">HT</button>
+        <button class="btn btn-status" id="btn-FT" onclick="setStatus('FT')">FT</button>
+      </div>
+
+      <div class="minute-row">
+        <span class="minute-label">MINUTE</span>
+        <input type="number" id="minute-input" min="0" max="120" value="0" oninput="updateMinute(this.value)">
+        <span style="font-size:20px;color:var(--muted);font-family:'Barlow Condensed',sans-serif;font-weight:700;">'</span>
+        <div style="display:flex;flex-direction:column;gap:4px;">
+          <button class="btn btn-icon plus" style="width:32px;height:22px;font-size:14px;" onclick="bumpMinute(1)">+</button>
+          <button class="btn btn-icon minus" style="width:32px;height:22px;font-size:14px;" onclick="bumpMinute(-1)">−</button>
+        </div>
+      </div>
+
+      <div class="toggle-row">
+        <span class="toggle-label">Show Scoreboard</span>
+        <label class="toggle">
+          <input type="checkbox" id="visible-toggle" checked onchange="toggleVisible()">
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- TEAM CONFIG -->
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">🏠 Home Team</div>
+      <div class="field-row">
+        <div class="field">
+          <label>Full Name</label>
+          <input type="text" id="home-fullname" placeholder="Arsenal" maxlength="30">
+        </div>
+        <div class="field" style="max-width:90px">
+          <label>Short (3)</label>
+          <input type="text" id="home-short" placeholder="ARS" maxlength="3" style="text-transform:uppercase;">
+        </div>
+      </div>
+      <div class="field">
+        <label>Kit Color</label>
+        <input type="color" id="home-color" value="#c62828">
+      </div>
+      <button class="btn btn-block btn-primary" onclick="saveTeams()">Save Team Info</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">✈️ Away Team</div>
+      <div class="field-row">
+        <div class="field">
+          <label>Full Name</label>
+          <input type="text" id="away-fullname" placeholder="Chelsea" maxlength="30">
+        </div>
+        <div class="field" style="max-width:90px">
+          <label>Short (3)</label>
+          <input type="text" id="away-short" placeholder="CHE" maxlength="3" style="text-transform:uppercase;">
+        </div>
+      </div>
+      <div class="field">
+        <label>Kit Color</label>
+        <input type="color" id="away-color" value="#1a237e">
+      </div>
+      <button class="btn btn-block btn-primary" onclick="saveTeams()">Save Team Info</button>
+    </div>
+  </div>
+
+  <!-- EVENTS LOG -->
+  <div class="card">
+    <div class="card-title">📋 Match Events</div>
+    <div class="quick-events">
+      <button class="btn-event" onclick="addEvent('goal','home','⚽')">⚽ Goal – Home</button>
+      <button class="btn-event" onclick="addEvent('goal','away','⚽')">⚽ Goal – Away</button>
+      <button class="btn-event" onclick="addEvent('yellow','home','🟨')">🟨 Yellow – Home</button>
+      <button class="btn-event" onclick="addEvent('yellow','away','🟨')">🟨 Yellow – Away</button>
+      <button class="btn-event" onclick="addEvent('red','home','🟥')">🟥 Red – Home</button>
+      <button class="btn-event" onclick="addEvent('red','away','🟥')">🟥 Red – Away</button>
+      <button class="btn-event" onclick="addEvent('sub','home','🔄')">🔄 Sub – Home</button>
+      <button class="btn-event" onclick="addEvent('sub','away','🔄')">🔄 Sub – Away</button>
+    </div>
+    <div class="events-list" id="events-list">
+      <div class="no-events">No events yet</div>
+    </div>
+  </div>
+
+  <!-- DANGER ZONE -->
+  <div class="card" style="border-color:rgba(230,57,70,0.2);">
+    <div class="card-title" style="color:var(--red);">⚠ Reset</div>
+    <div style="display:flex;gap:10px;align-items:center;">
+      <button class="btn btn-block btn-danger" onclick="resetAll()" style="max-width:200px;">Reset Match</button>
+      <span style="font-size:12px;color:var(--muted);">Clears scores, status, and events. Team names are preserved.</span>
+    </div>
+  </div>
+
+</main>
+
+<div class="toast-banner" id="toast">✓ Saved</div>
+
+<script>
+  let state = null;
+
+  function showToast(msg = '✓ Saved') {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2200);
+  }
+
+  async function fetchState() {
+    const res = await fetch('/api/state');
+    state = await res.json();
+    applyToUI(state);
+  }
+
+  async function pushState(s) {
+    await fetch('/api/state', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(s)
+    });
+    showToast();
+  }
+
+  function applyToUI(s) {
+    state = s;
+    const { homeTeam, awayTeam, match, events } = s;
+
+    // Preview
+    document.getElementById('prev-home-name').textContent = homeTeam.shortName || homeTeam.name.slice(0,3).toUpperCase();
+    document.getElementById('prev-away-name').textContent = awayTeam.shortName || awayTeam.name.slice(0,3).toUpperCase();
+    document.getElementById('prev-home-badge').textContent = homeTeam.shortName || homeTeam.name.slice(0,3).toUpperCase();
+    document.getElementById('prev-away-badge').textContent = awayTeam.shortName || awayTeam.name.slice(0,3).toUpperCase();
+    document.getElementById('prev-home-block').style.background = homeTeam.color;
+    document.getElementById('prev-away-block').style.background = awayTeam.color;
+    document.getElementById('prev-home-score').textContent = homeTeam.score;
+    document.getElementById('prev-away-score').textContent = awayTeam.score;
+
+    // Preview status
+    const ps = document.getElementById('prev-status');
+    const statusStyles = {
+      PRE:  { bg: '#333', color: '#888', text: 'PRE' },
+      LIVE: { bg: '#e63946', color: '#fff', text: '● LIVE' },
+      HT:   { bg: '#f0c040', color: '#111', text: 'HT' },
+      FT:   { bg: '#555', color: '#ccc', text: 'FT' }
+    };
+    const ss = statusStyles[match.status] || statusStyles.PRE;
+    ps.style.background = ss.bg;
+    ps.style.color = ss.color;
+    ps.textContent = ss.text;
+
+    const pt = document.getElementById('prev-time');
+    if (match.status === 'LIVE') pt.textContent = `${match.minute}'`;
+    else if (match.status === 'HT') pt.textContent = `45'`;
+    else if (match.status === 'FT') pt.textContent = `90'`;
+    else pt.textContent = `– –'`;
+
+    // Score controls
+    document.getElementById('ctrl-home-name').textContent = homeTeam.name.toUpperCase();
+    document.getElementById('ctrl-home-name').style.color = homeTeam.color;
+    document.getElementById('ctrl-away-name').textContent = awayTeam.name.toUpperCase();
+    document.getElementById('ctrl-away-name').style.color = awayTeam.color;
+    document.getElementById('ctrl-home-score').textContent = homeTeam.score;
+    document.getElementById('ctrl-away-score').textContent = awayTeam.score;
+
+    // Status buttons
+    ['PRE','LIVE','HT','FT'].forEach(s => {
+      const btn = document.getElementById(`btn-${s}`);
+      btn.className = 'btn btn-status';
+      if (match.status === s) btn.classList.add(`active-${s.toLowerCase()}`);
+    });
+
+    // Minute
+    document.getElementById('minute-input').value = match.minute;
+
+    // Visible toggle
+    document.getElementById('visible-toggle').checked = match.visible !== false;
+
+    // Team fields
+    document.getElementById('home-fullname').value = homeTeam.name;
+    document.getElementById('home-short').value = homeTeam.shortName || '';
+    document.getElementById('home-color').value = homeTeam.color;
+    document.getElementById('away-fullname').value = awayTeam.name;
+    document.getElementById('away-short').value = awayTeam.shortName || '';
+    document.getElementById('away-color').value = awayTeam.color;
+
+    // Events
+    const el = document.getElementById('events-list');
+    if (!events || events.length === 0) {
+      el.innerHTML = '<div class="no-events">No events yet</div>';
+    } else {
+      el.innerHTML = events.map(ev => `
+        <div class="event-item ${ev.type}">
+          <span class="event-min">${ev.minute}'</span>
+          <span class="event-icon">${ev.icon}</span>
+          <span class="event-desc">${ev.label} — ${ev.team === 'home' ? homeTeam.name : awayTeam.name}</span>
+        </div>
+      `).join('');
+    }
+  }
+
+  async function adjustScore(team, action) {
+    const res = await fetch(`/api/score/${team}/${action}`, { method: 'POST' });
+    state = await res.json();
+    applyToUI(state);
+    showToast(`Score updated`);
+  }
+
+  async function setStatus(status) {
+    if (!state) return;
+    state.match.status = status;
+    await pushState(state);
+    applyToUI(state);
+  }
+
+  function updateMinute(val) {
+    if (!state) return;
+    state.match.minute = parseInt(val) || 0;
+    // debounced push happens on blur
+  }
+
+  document.getElementById('minute-input').addEventListener('blur', () => {
+    if (state) pushState(state);
+  });
+
+  async function bumpMinute(delta) {
+    if (!state) return;
+    state.match.minute = Math.max(0, Math.min(120, (state.match.minute || 0) + delta));
+    document.getElementById('minute-input').value = state.match.minute;
+    await pushState(state);
+    applyToUI(state);
+  }
+
+  async function toggleVisible() {
+    if (!state) return;
+    state.match.visible = document.getElementById('visible-toggle').checked;
+    await pushState(state);
+    showToast(state.match.visible ? 'Scoreboard shown' : 'Scoreboard hidden');
+  }
+
+  async function saveTeams() {
+    if (!state) return;
+    state.homeTeam.name = document.getElementById('home-fullname').value || 'HOME';
+    state.homeTeam.shortName = document.getElementById('home-short').value.toUpperCase().slice(0,3) || 'HOM';
+    state.homeTeam.color = document.getElementById('home-color').value;
+    state.awayTeam.name = document.getElementById('away-fullname').value || 'AWAY';
+    state.awayTeam.shortName = document.getElementById('away-short').value.toUpperCase().slice(0,3) || 'AWY';
+    state.awayTeam.color = document.getElementById('away-color').value;
+    await pushState(state);
+    applyToUI(state);
+  }
+
+  async function addEvent(type, team, icon) {
+    const minute = state?.match?.minute || 0;
+    const labels = { goal: 'Goal', yellow: 'Yellow Card', red: 'Red Card', sub: 'Substitution' };
+    const res = await fetch('/api/event', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ type, team, icon, minute, label: labels[type] })
+    });
+    state = await res.json();
+    applyToUI(state);
+    showToast(`${labels[type]} recorded`);
+  }
+
+  async function resetAll() {
+    if (!confirm('Reset match? Scores and events will be cleared.')) return;
+    const names = state ? {
+      homeTeam: { ...state.homeTeam, score: 0 },
+      awayTeam: { ...state.awayTeam, score: 0 }
+    } : {};
+    const res = await fetch('/api/reset', { method: 'POST' });
+    state = await res.json();
+    if (names.homeTeam) {
+      state.homeTeam.name = names.homeTeam.name;
+      state.homeTeam.shortName = names.homeTeam.shortName;
+      state.homeTeam.color = names.homeTeam.color;
+      state.awayTeam.name = names.awayTeam.name;
+      state.awayTeam.shortName = names.awayTeam.shortName;
+      state.awayTeam.color = names.awayTeam.color;
+      await pushState(state);
+    }
+    applyToUI(state);
+    showToast('Match reset');
+  }
+
+  // SSE for live sync if multiple admins
+  function connectSSE() {
+    const es = new EventSource('/api/events');
+    es.onmessage = (e) => {
+      const incoming = JSON.parse(e.data);
+      applyToUI(incoming);
+    };
+    es.onopen = () => {
+      document.getElementById('conn-dot').classList.remove('dead');
+      document.getElementById('conn-label').textContent = 'Connected';
+    };
+    es.onerror = () => {
+      document.getElementById('conn-dot').classList.add('dead');
+      document.getElementById('conn-label').textContent = 'Reconnecting...';
+      es.close();
+      setTimeout(connectSSE, 3000);
+    };
+  }
+
+  fetchState();
+  connectSSE();
+</script>
+</body>
+</html>

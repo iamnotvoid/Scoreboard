@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Scoreboard Overlay</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;900&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: transparent;
+    font-family: 'Barlow Condensed', sans-serif;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 24px;
+    min-height: 100vh;
+  }
+
+  #scoreboard {
+    display: flex;
+    align-items: stretch;
+    height: 64px;
+    border-radius: 6px;
+    overflow: hidden;
+    box-shadow: 0 4px 32px rgba(0,0,0,0.55), 0 1px 4px rgba(0,0,0,0.3);
+    transition: opacity 0.4s ease;
+    min-width: 460px;
+  }
+
+  #scoreboard.hidden {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* Competition strip */
+  .competition-strip {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #f0c040;
+    color: #111;
+    font-size: 9px;
+    font-weight: 900;
+    letter-spacing: 2px;
+    padding: 0 10px;
+    height: 14px;
+    display: flex;
+    align-items: center;
+    border-radius: 0 0 4px 4px;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  /* Team blocks */
+  .team {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 18px;
+    min-width: 160px;
+    position: relative;
+  }
+
+  .team-home {
+    background: var(--home-color, #c62828);
+    justify-content: flex-end;
+    flex-direction: row-reverse;
+  }
+
+  .team-away {
+    background: var(--away-color, #1a237e);
+    justify-content: flex-start;
+  }
+
+  .team-name {
+    font-size: 28px;
+    font-weight: 900;
+    color: #fff;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.3);
+    line-height: 1;
+  }
+
+  .team-badge {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.18);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 900;
+    color: rgba(255,255,255,0.85);
+    letter-spacing: 0.5px;
+    flex-shrink: 0;
+    border: 1.5px solid rgba(255,255,255,0.25);
+  }
+
+  /* Center score block */
+  .score-block {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: #0a0a0a;
+    min-width: 120px;
+    flex-shrink: 0;
+    position: relative;
+    padding: 0 4px;
+  }
+
+  .score-display {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    line-height: 1;
+  }
+
+  .score-num {
+    font-size: 38px;
+    font-weight: 900;
+    color: #ffffff;
+    line-height: 1;
+    min-width: 28px;
+    text-align: center;
+  }
+
+  .score-sep {
+    font-size: 30px;
+    font-weight: 700;
+    color: rgba(255,255,255,0.3);
+    line-height: 1;
+    margin-top: -2px;
+  }
+
+  .match-time {
+    font-size: 11px;
+    font-weight: 600;
+    color: rgba(255,255,255,0.55);
+    letter-spacing: 1px;
+    margin-top: 2px;
+    font-family: 'Barlow', sans-serif;
+  }
+
+  /* Status badge */
+  .status-badge {
+    position: absolute;
+    top: 5px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    font-weight: 900;
+    letter-spacing: 1.5px;
+    padding: 2px 6px;
+    border-radius: 3px;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .status-badge.live {
+    background: #e63946;
+    color: #fff;
+    animation: pulse-badge 1.4s ease-in-out infinite;
+  }
+
+  .status-badge.ht {
+    background: #f0c040;
+    color: #111;
+  }
+
+  .status-badge.ft {
+    background: #555;
+    color: #ddd;
+  }
+
+  .status-badge.pre {
+    background: #333;
+    color: #999;
+  }
+
+  /* Live dot */
+  .live-dot {
+    width: 7px;
+    height: 7px;
+    background: #e63946;
+    border-radius: 50%;
+    display: inline-block;
+    margin-right: 4px;
+    animation: blink 1s ease-in-out infinite;
+  }
+
+  /* Notification toast for goals */
+  #goal-toast {
+    position: fixed;
+    top: 96px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-10px);
+    background: linear-gradient(135deg, #f0c040, #e8a000);
+    color: #111;
+    padding: 10px 28px;
+    border-radius: 6px;
+    font-size: 20px;
+    font-weight: 900;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    opacity: 0;
+    transition: opacity 0.35s ease, transform 0.35s ease;
+    pointer-events: none;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.4);
+    white-space: nowrap;
+  }
+
+  #goal-toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  @keyframes pulse-badge {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.6; }
+  }
+
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.2; }
+  }
+
+  /* Score change flash */
+  .score-num.flash {
+    animation: score-flash 0.5s ease;
+  }
+
+  @keyframes score-flash {
+    0% { transform: scale(1); color: #ffffff; }
+    50% { transform: scale(1.25); color: #f0c040; }
+    100% { transform: scale(1); color: #ffffff; }
+  }
+</style>
+</head>
+<body>
+
+<div style="position:relative;">
+  <div id="scoreboard">
+    <div class="team team-home" id="home-block">
+      <div class="team-badge" id="home-badge">HOM</div>
+      <div class="team-name" id="home-name">HOME</div>
+    </div>
+
+    <div class="score-block">
+      <div class="status-badge pre" id="status-badge">PRE</div>
+      <div class="score-display" style="margin-top: 10px;">
+        <span class="score-num" id="home-score">0</span>
+        <span class="score-sep">–</span>
+        <span class="score-num" id="away-score">0</span>
+      </div>
+      <div class="match-time" id="match-time">– –'</div>
+    </div>
+
+    <div class="team team-away" id="away-block">
+      <div class="team-name" id="away-name">AWAY</div>
+      <div class="team-badge" id="away-badge">AWY</div>
+    </div>
+  </div>
+</div>
+
+<div id="goal-toast">⚽ GOAL!</div>
+
+<script>
+  let prevHomeScore = 0;
+  let prevAwayScore = 0;
+  let toastTimer = null;
+
+  function applyState(state) {
+    const { homeTeam, awayTeam, match } = state;
+
+    // Team names & colors
+    document.getElementById('home-name').textContent = homeTeam.shortName || homeTeam.name.slice(0,3).toUpperCase();
+    document.getElementById('away-name').textContent = awayTeam.shortName || awayTeam.name.slice(0,3).toUpperCase();
+    document.getElementById('home-badge').textContent = homeTeam.shortName || homeTeam.name.slice(0,3).toUpperCase();
+    document.getElementById('away-badge').textContent = awayTeam.shortName || awayTeam.name.slice(0,3).toUpperCase();
+    document.getElementById('home-block').style.setProperty('--home-color', homeTeam.color);
+    document.getElementById('away-block').style.background = awayTeam.color;
+    document.getElementById('home-block').style.background = homeTeam.color;
+
+    // Scores
+    const homeScoreEl = document.getElementById('home-score');
+    const awayScoreEl = document.getElementById('away-score');
+
+    if (homeTeam.score > prevHomeScore) {
+      homeScoreEl.classList.remove('flash');
+      void homeScoreEl.offsetWidth;
+      homeScoreEl.classList.add('flash');
+      showGoalToast(homeTeam.name);
+    }
+    if (awayTeam.score > prevAwayScore) {
+      awayScoreEl.classList.remove('flash');
+      void awayScoreEl.offsetWidth;
+      awayScoreEl.classList.add('flash');
+      showGoalToast(awayTeam.name);
+    }
+
+    homeScoreEl.textContent = homeTeam.score;
+    awayScoreEl.textContent = awayTeam.score;
+    prevHomeScore = homeTeam.score;
+    prevAwayScore = awayTeam.score;
+
+    // Status badge
+    const badge = document.getElementById('status-badge');
+    badge.className = 'status-badge';
+    const statusMap = { PRE: 'pre', LIVE: 'live', HT: 'ht', FT: 'ft' };
+    badge.classList.add(statusMap[match.status] || 'pre');
+
+    if (match.status === 'LIVE') {
+      badge.innerHTML = `<span class="live-dot"></span>LIVE`;
+    } else if (match.status === 'HT') {
+      badge.textContent = 'HALF TIME';
+    } else if (match.status === 'FT') {
+      badge.textContent = 'FULL TIME';
+    } else {
+      badge.textContent = 'UPCOMING';
+    }
+
+    // Time
+    const timeEl = document.getElementById('match-time');
+    if (match.status === 'LIVE') {
+      timeEl.textContent = `${match.minute}'`;
+    } else if (match.status === 'HT') {
+      timeEl.textContent = `45'`;
+    } else if (match.status === 'FT') {
+      timeEl.textContent = `90'`;
+    } else {
+      timeEl.textContent = `– –'`;
+    }
+
+    // Visibility
+    const sb = document.getElementById('scoreboard');
+    if (match.visible === false) {
+      sb.classList.add('hidden');
+    } else {
+      sb.classList.remove('hidden');
+    }
+  }
+
+  function showGoalToast(teamName) {
+    const toast = document.getElementById('goal-toast');
+    toast.textContent = `⚽ GOAL! ${teamName}`;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('show'), 4000);
+  }
+
+  // Connect to SSE for live updates
+  function connect() {
+    const es = new EventSource('/api/events');
+    es.onmessage = (e) => {
+      try {
+        const state = JSON.parse(e.data);
+        applyState(state);
+      } catch {}
+    };
+    es.onerror = () => {
+      es.close();
+      setTimeout(connect, 3000);
+    };
+  }
+
+  connect();
+</script>
+</body>
+</html>

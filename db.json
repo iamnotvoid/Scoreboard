@@ -1,0 +1,22 @@
+{
+  "homeTeam": {
+    "name": "HOME",
+    "shortName": "HOM",
+    "score": 0,
+    "color": "#e63946"
+  },
+  "awayTeam": {
+    "name": "AWAY",
+    "shortName": "AWY",
+    "score": 0,
+    "color": "#1d3557"
+  },
+  "match": {
+    "minute": 0,
+    "status": "PRE",
+    "competition": "PREMIER LEAGUE",
+    "period": "1ST",
+    "visible": true
+  },
+  "events": []
+}
