@@ -25,7 +25,7 @@ Then open:
 5. Check **"Refresh browser when scene becomes active"** → OFF (data auto-syncs)
 6. Click OK — the scoreboard appears in your scene
 
-**Background:** The overlay uses a transparent background, so it layers over your video feed.
+**Background:** The overlay uses a transparent background, so it layers over your video feed!
 
 ---
 
