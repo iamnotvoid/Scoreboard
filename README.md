@@ -1,4 +1,4 @@
-# ⚽ Football Scoreboard — OBS Live Stream Overlay
+# ⚽ Football Scoreboard — OBS Live Stream Overlay!
 
 ## Quick Start
 
